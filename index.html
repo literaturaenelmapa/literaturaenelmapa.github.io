@@ -21,75 +21,117 @@
             margin: 0;
         }
         </style>
-        <title></title>
+        <title>Literatura en el Mapa</title>
     
+<link id="leem-fonts" rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=League+Gothic&display=swap">
+
 
 <style id="leem-styles">
 
-/* ── Contenedor del popup ────────────────────────────────── */
+/* ====== Variables ====================================================== */
+:root {
+    --leem-papel: #F2ECDF;
+    --leem-kraft: #E6DAC4;
+    --leem-tinta: #1E1C1A;
+    --leem-suave: #5C544A;
+    --leem-azul: #2440B8;
+    --leem-rojo: #B83A24;
+    --leem-titular: 'League Gothic', 'Oswald', 'Arial Narrow', sans-serif;
+    --leem-libro: 'EB Garamond', Georgia, 'Times New Roman', serif;
+}
+
+/* ====== Contenedor del popup =========================================== */
 .leaflet-popup-content-wrapper {
-    background: #1A1A18 !important;
-    color: #F5F0E8 !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.5) !important;
+    background: var(--leem-papel) !important;
+    color: var(--leem-tinta) !important;
+    border: 1px solid var(--leem-tinta) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     padding: 0 !important;
     overflow: hidden !important;
 }
 
 .leaflet-popup-content {
     margin: 0 !important;
+    font-family: var(--leem-libro) !important;
+    /* qgis2web limita a 70vw; lo soltamos porque el ancho lo fija la tabla */
+    max-width: none !important;
 }
 
+/* La regla '.media { width:auto; height:auto }' de qgis2web anula los limites
+   que Leaflet pone en linea cuando el popup lleva foto. Los reponemos aqui
+   para que el alto sea predecible y el popup se desplace por dentro. */
+.leaflet-popup-content,
+.leaflet-popup-content.media {
+    max-height: 60vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+/* La punta: cuadrado girado 45 grados; se le dibujan dos lados */
 .leaflet-popup-tip {
-    background: #1A1A18 !important;
+    background: var(--leem-papel) !important;
+    border: 0 !important;
+    border-right: 1px solid var(--leem-tinta) !important;
+    border-bottom: 1px solid var(--leem-tinta) !important;
+    box-shadow: none !important;
 }
 
 .leaflet-popup-close-button {
-    color: #F5F0E8 !important;
+    color: var(--leem-tinta) !important;
+    font-family: var(--leem-libro) !important;
     font-size: 20px !important;
-    top: 10px !important;
-    right: 12px !important;
+    font-weight: 400 !important;
+    top: 6px !important;
+    right: 8px !important;
     z-index: 10 !important;
-    text-shadow: 0 1px 6px rgba(0,0,0,0.9) !important;
+    text-shadow: 0 0 6px var(--leem-papel) !important;
 }
+.leaflet-popup-close-button:hover { color: var(--leem-azul) !important; }
 
-.leaflet-popup-close-button:hover {
-    color: #29ABD4 !important;
-}
+/* ====== La tabla se comporta como grilla =============================== */
+/* El navegador inserta un <tbody> implicito: display:contents lo vuelve
+   transparente para que las filas sean hijas directas de la grilla.        */
+.leaflet-popup-content table tbody { display: contents !important; }
 
-/* ── La tabla se comporta como grilla de 2 columnas ──────── */
-/* El navegador inserta un <tbody> implicito: display:contents lo hace
-   transparente para que las filas sean hijas directas de la grilla */
-.leaflet-popup-content table tbody {
-    display: contents !important;
-}
-
+/* El ancho lo fija la TABLA, no .leaflet-popup-content.
+   Motivo: qgis2web trae '.leaflet-popup-content.media { width: auto !important }'
+   y esa regla gana sobre el ancho en linea que calcula Leaflet, de modo que la
+   grilla colapsa a su min-content (~200px) en cuanto el popup lleva foto.
+   Tocar el ancho de .leaflet-popup-content rompe la medicion de Leaflet
+   (trampa conocida), asi que se fija aqui. */
 .leaflet-popup-content table {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
-    width: 100% !important;
+    width: 440px !important;
+    max-width: 90vw !important;
     border-collapse: collapse !important;
     padding: 0 !important;
     margin: 0 !important;
+    background: var(--leem-papel) !important;
 }
 
-/* Fila genérica de datos: etiqueta | valor */
+/* Fila generica de dato: etiqueta | valor ------------------------------- */
 .leaflet-popup-content table tr {
     grid-column: 1 / -1 !important;
     display: grid !important;
-    grid-template-columns: 42% 1fr !important;
+    grid-template-columns: 38% 1fr !important;
     align-items: baseline !important;
-    padding: 10px 18px !important;
-    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    padding: 7px 18px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(92,84,74,0.22) !important;
 }
 
 .leaflet-popup-content table th {
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 10px !important;
-    letter-spacing: 0.09em !important;
+    font-family: var(--leem-titular) !important;
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+    letter-spacing: 0.1em !important;
     text-transform: uppercase !important;
-    color: #C4B89A !important;
-    font-weight: 700 !important;
+    color: var(--leem-suave) !important;
+    font-weight: 400 !important;
     text-align: left !important;
     padding: 0 10px 0 0 !important;
     background: transparent !important;
@@ -98,70 +140,77 @@
 }
 
 .leaflet-popup-content table td {
-    font-family: Georgia, serif !important;
-    font-size: 13px !important;
-    color: #F5F0E8 !important;
-    text-align: right !important;
-    padding: 0 0 0 12px !important;
+    font-family: var(--leem-libro) !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    color: var(--leem-tinta) !important;
+    text-align: left !important;
+    padding: 0 !important;
     background: transparent !important;
     border: none !important;
-    border-left: 1px solid rgba(255,255,255,0.06) !important;
     vertical-align: baseline !important;
 }
 
-/* ── Cabecera: foto a la izquierda ───────────────────────── */
+/* ====== Cabecera: foto a la izquierda ================================== */
 .leaflet-popup-content table tr.leem-foto {
     grid-column: 1 !important;
     grid-row: 1 !important;
     display: block !important;
     padding: 0 !important;
-    min-height: 158px !important;
-    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    height: 170px !important;
+    min-height: 170px !important;
+    max-height: 170px !important;
+    border-bottom: 1px solid var(--leem-tinta) !important;
 }
 
 td#image_url {
     display: block !important;
-    height: 100% !important;
-    min-height: 158px !important;
+    height: 170px !important;
+    min-height: 170px !important;
     padding: 0 !important;
     border: none !important;
+    overflow: hidden !important;
 }
 
 #image_url img {
     width: 100% !important;
     max-width: none !important;
-    height: 100% !important;
-    min-height: 158px !important;
+    height: 170px !important;
+    min-height: 170px !important;
     object-fit: cover !important;
     display: block !important;
     border-radius: 0 !important;
     margin: 0 !important;
+    filter: saturate(0.85) !important;
 }
 
-/* ── Cabecera: título a la derecha ───────────────────────── */
-/* Sin foto, el título ocupa todo el ancho */
+/* ====== Cabecera: lugar a la derecha =================================== */
+/* Sin foto, el lugar ocupa todo el ancho */
 .leaflet-popup-content table tr.leem-lugar {
     grid-column: 1 / -1 !important;
     display: block !important;
-    padding: 20px 34px 16px 18px !important;
-    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    padding: 18px 34px 14px 18px !important;
+    background: var(--leem-kraft) !important;
+    border-bottom: 1px solid var(--leem-tinta) !important;
 }
 
-/* Con foto, se sienta al lado derecho de ella */
+/* Con foto, se sienta a su derecha */
 .leaflet-popup-content table tr.leem-foto + tr.leem-lugar {
     grid-column: 2 !important;
     grid-row: 1 !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    padding: 18px 34px 18px 16px !important;
+    padding: 16px 30px 16px 16px !important;
 }
 
 td#lugar {
-    font-family: Georgia, serif !important;
-    font-size: 19px !important;
-    line-height: 1.18 !important;
-    color: #F5F0E8 !important;
+    font-family: var(--leem-titular) !important;
+    font-size: 23px !important;
+    line-height: 1.02 !important;
+    letter-spacing: 0.015em !important;
+    text-transform: uppercase !important;
+    color: var(--leem-tinta) !important;
     text-align: left !important;
     padding: 0 !important;
     border: none !important;
@@ -170,215 +219,261 @@ td#lugar {
 }
 
 .leem-ciudad {
-    font-family: Arial, Helvetica, sans-serif !important;
+    font-family: var(--leem-titular) !important;
     font-size: 11px !important;
-    letter-spacing: 0.04em !important;
-    color: #888780 !important;
-    margin-top: 7px !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    color: var(--leem-suave) !important;
+    margin-top: 6px !important;
     font-style: normal !important;
 }
 
-/* ── Obra en cursiva dorada ──────────────────────────────── */
-#titulo_lib {
-    font-family: Georgia, serif !important;
+/* ====== Obra y libro contenedor ======================================== */
+.leaflet-popup-content table tr.leem-obra {
+    background: var(--leem-kraft) !important;
+    border-bottom: 1px solid rgba(92,84,74,0.22) !important;
+}
+
+#titulo_lib, #libro_cont {
+    font-family: var(--leem-libro) !important;
     font-style: italic !important;
-    color: #C4B89A !important;
+    font-size: 14.5px !important;
+    color: var(--leem-tinta) !important;
 }
 
-/* ── Bloque inferior: cita a la izquierda ────────────────── */
-.leaflet-popup-content table tr.leem-cita {
-    grid-column: 1 !important;
-    display: block !important;
-    padding: 16px 10px 16px 18px !important;
-    border-bottom: none !important;
-}
-
-.leaflet-popup-content table tr.leem-cita th {
-    display: none !important;
-}
-
-td#cita {
-    font-family: Georgia, serif !important;
-    font-style: italic !important;
-    color: #C4B89A !important;
-    font-size: 12px !important;
-    line-height: 1.55 !important;
-    text-align: left !important;
-    border-left: 3px solid #C4754A !important;
-    border-radius: 0 !important;
-    padding: 2px 0 2px 12px !important;
-    display: block !important;
-}
-
-/* ── Bloque inferior: botón a la derecha ─────────────────── */
-/* Sin cita, el botón ocupa todo el ancho */
-.leaflet-popup-content table tr.leem-ruta {
+/* ====== Linea de dato: autor · año · genero =========================== */
+.leaflet-popup-content table tr.leem-dato {
     grid-column: 1 / -1 !important;
     display: block !important;
-    padding: 14px 18px !important;
-    border-bottom: none !important;
+    padding: 9px 18px 10px !important;
+    background: var(--leem-kraft) !important;
+    border-bottom: 1px solid var(--leem-tinta) !important;
 }
+.leaflet-popup-content table tr.leem-dato th { display: none !important; }
 
-/* Con cita, se sienta a su derecha */
-.leaflet-popup-content table tr.leem-cita + tr.leem-ruta {
-    grid-column: 2 !important;
-    display: flex !important;
-    align-items: center !important;
-    padding: 16px 18px 16px 10px !important;
-}
-
-.leaflet-popup-content table tr.leem-ruta th {
-    display: none !important;
-}
-
-td#coordenada {
-    padding: 0 !important;
-    border: none !important;
+td#autor {
+    display: block !important;
     width: 100% !important;
-    text-align: center !important;
-}
-
-#coordenada a {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 15px 12px !important;
-    background: #C4754A !important;
-    color: #F5F0E8 !important;
-    font-family: Georgia, serif !important;
+    font-family: var(--leem-titular) !important;
     font-size: 13px !important;
-    line-height: 1.25 !important;
-    text-decoration: none !important;
-    border-radius: 10px !important;
-    text-align: center !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: var(--leem-suave) !important;
 }
 
-#coordenada a:hover {
-    background: #B3633A !important;
+/* ====== Filas de prosa: a ancho completo, etiqueta encima ============== */
+.leaflet-popup-content table tr.leem-prosa {
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    padding: 11px 18px 12px !important;
 }
 
-/* ── Instagram ───────────────────────────────────────────── */
+.leaflet-popup-content table tr.leem-prosa th {
+    display: block !important;
+    font-size: 10px !important;
+    letter-spacing: 0.13em !important;
+    margin-bottom: 3px !important;
+    padding: 0 !important;
+}
+
+.leaflet-popup-content table tr.leem-prosa td {
+    display: block !important;
+    width: 100% !important;
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+}
+
+/* ====== La cita ======================================================== */
+.leaflet-popup-content table tr.leem-cita {
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    padding: 14px 18px 15px !important;
+    background: var(--leem-papel) !important;
+    border-bottom: 1px solid rgba(92,84,74,0.22) !important;
+}
+.leaflet-popup-content table tr.leem-cita th { display: none !important; }
+
+td#cita {
+    font-family: var(--leem-libro) !important;
+    font-style: italic !important;
+    font-size: 15.5px !important;
+    line-height: 1.46 !important;
+    color: var(--leem-tinta) !important;
+    text-align: left !important;
+    display: block !important;
+    padding: 0 0 9px 0 !important;
+    border: none !important;
+    border-bottom: 2px solid var(--leem-azul) !important;
+    width: 100% !important;
+}
+
+/* ====== Botones ======================================================== */
+.leaflet-popup-content table tr.leem-ruta,
 .leaflet-popup-content table tr.leem-insta {
     grid-column: 1 / -1 !important;
     display: block !important;
-    padding: 10px 18px !important;
+    padding: 9px 18px 0 !important;
+    border-bottom: none !important;
 }
+.leaflet-popup-content table tr.leem-insta { padding-bottom: 4px !important; }
+.leaflet-popup-content table tr.leem-ruta th,
+.leaflet-popup-content table tr.leem-insta th { display: none !important; }
 
-td#insta_url {
+td#coordenada, td#insta_url {
     padding: 0 !important;
     border: none !important;
     width: 100% !important;
+    display: block !important;
 }
 
+#coordenada a,
 #insta_url a {
     display: block !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    padding: 10px 12px !important;
-    background: transparent !important;
-    color: #C4B89A !important;
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 11px !important;
-    letter-spacing: 0.04em !important;
+    padding: 11px 12px !important;
+    font-family: var(--leem-titular) !important;
+    font-size: 14px !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
     text-decoration: none !important;
-    border: 1px solid #2C3E4A !important;
-    border-radius: 10px !important;
     text-align: center !important;
+    border-radius: 0 !important;
+    line-height: 1.2 !important;
 }
 
-#insta_url a:hover {
-    border-color: #C4B89A !important;
-    color: #F5F0E8 !important;
+/* Como llegar: contorno */
+#coordenada a {
+    background: transparent !important;
+    color: var(--leem-tinta) !important;
+    border: 1px solid var(--leem-suave) !important;
+}
+#coordenada a:hover {
+    background: var(--leem-kraft) !important;
+    border-color: var(--leem-tinta) !important;
 }
 
-/* ── Pie de tarjeta ──────────────────────────────────────── */
+/* Instagram: azul lapicero lleno */
+#insta_url a {
+    background: var(--leem-azul) !important;
+    color: var(--leem-papel) !important;
+    border: 1px solid var(--leem-azul) !important;
+}
+#insta_url a:hover { background: #1C3394 !important; }
+
+/* ====== Pie de la tarjeta ============================================== */
 .leaflet-popup-content table::after {
     content: 'LITERATURA EN EL MAPA' !important;
     grid-column: 1 / -1 !important;
     display: block !important;
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 9px !important;
-    letter-spacing: 0.14em !important;
-    color: #29ABD4 !important;
-    opacity: 0.75 !important;
+    font-family: var(--leem-titular) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.18em !important;
+    color: var(--leem-suave) !important;
     text-align: center !important;
-    padding: 12px 18px 14px !important;
-    border-top: 1px solid rgba(255,255,255,0.08) !important;
+    padding: 13px 18px 12px !important;
+    margin-top: 10px !important;
+    border-top: 1px solid var(--leem-tinta) !important;
+    background: var(--leem-kraft) !important;
 }
 
-/* ── Scrollbar ───────────────────────────────────────────── */
-.leaflet-popup-content::-webkit-scrollbar {
-    width: 4px !important;
+/* ====== Barra de desplazamiento ======================================== */
+.leaflet-popup-content::-webkit-scrollbar { width: 5px !important; }
+.leaflet-popup-content::-webkit-scrollbar-track { background: var(--leem-kraft) !important; }
+.leaflet-popup-content::-webkit-scrollbar-thumb { background: var(--leem-suave) !important; }
+
+/* ====== Etiquetas de los barrios ======================================= */
+.css_barrios_medellin_1,
+.css_barrios_medellin_1 div {
+    font-family: var(--leem-titular) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.07em !important;
+    text-transform: uppercase !important;
+    color: var(--leem-suave) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    text-shadow:
+        0 0 3px var(--leem-papel),
+        0 0 3px var(--leem-papel) !important;
 }
-.leaflet-popup-content::-webkit-scrollbar-track {
-    background: #1A1A18 !important;
+.css_barrios_medellin_1::before { display: none !important; }
+
+/* Capa de barrios sin eventos de raton */
+.leaflet-pane.leaflet-pane_barrios_medellin_1-pane { pointer-events: none !important; }
+
+/* ====== Controles ====================================================== */
+.leaflet-bar,
+.leaflet-bar a,
+.leaflet-control-layers,
+.leaflet-control-measure,
+.leaflet-touch .leaflet-bar,
+.leaflet-touch .leaflet-control-layers {
+    background: var(--leem-papel) !important;
+    color: var(--leem-tinta) !important;
+    border: 1px solid var(--leem-tinta) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
-.leaflet-popup-content::-webkit-scrollbar-thumb {
-    background: #2C3E4A !important;
-    border-radius: 4px !important;
+.leaflet-bar a { border-bottom: 1px solid rgba(92,84,74,0.3) !important; }
+.leaflet-bar a:last-child { border-bottom: 1px solid var(--leem-tinta) !important; }
+.leaflet-bar a:hover { background: var(--leem-kraft) !important; }
+.leaflet-bar a.leaflet-disabled { color: rgba(92,84,74,0.4) !important; }
+
+.leaflet-control-layers-toggle {
+    background-color: var(--leem-papel) !important;
 }
 
-/* ── Capa de barrios sin eventos de ratón ────────────────── */
-.leaflet-pane.leaflet-pane_barrios_medellin_1-pane {
-    pointer-events: none !important;
+.leaflet-control-layers label,
+.leaflet-control-layers-list,
+.leaflet-control-measure {
+    font-family: var(--leem-titular) !important;
+    font-size: 13px !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    color: var(--leem-tinta) !important;
 }
 
-/* ── Móvil: todo a una columna ───────────────────────────── */
+.leaflet-control-attribution {
+    background: rgba(242,236,223,0.85) !important;
+    color: var(--leem-suave) !important;
+    font-family: var(--leem-libro) !important;
+    font-size: 10px !important;
+}
+.leaflet-control-attribution a { color: var(--leem-suave) !important; }
+
+/* ====== Movil: una sola columna ======================================== */
 @media (max-width: 480px) {
     /* Ancho garantizado: no dependemos de la medicion interna de Leaflet */
-    .leaflet-popup-content {
-        min-width: 84vw !important;
-    }
-    .leaflet-popup-content-wrapper {
-        overflow-x: hidden !important;
-    }
+    .leaflet-popup-content { min-width: 84vw !important; }
+    .leaflet-popup-content-wrapper { overflow-x: hidden !important; }
 
-    /* La cabecera y el bloque inferior pasan a una sola columna */
-    .leaflet-popup-content table {
-        grid-template-columns: 1fr !important;
-    }
+    .leaflet-popup-content table { grid-template-columns: 1fr !important; }
+
     .leaflet-popup-content table tr.leem-foto,
     .leaflet-popup-content table tr.leem-foto + tr.leem-lugar,
     .leaflet-popup-content table tr.leem-cita,
-    .leaflet-popup-content table tr.leem-cita + tr.leem-ruta {
+    .leaflet-popup-content table tr.leem-prosa,
+    .leaflet-popup-content table tr.leem-ruta,
+    .leaflet-popup-content table tr.leem-insta {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
     }
 
-    /* Las filas de datos SIGUEN en dos columnas: ocupan menos alto */
+    /* Las filas de dato SIGUEN en dos columnas: ocupan menos alto */
     .leaflet-popup-content table tr {
-        grid-template-columns: 40% 1fr !important;
-        padding: 9px 16px !important;
-    }
-    .leaflet-popup-content table th {
-        font-size: 9px !important;
-        padding: 0 8px 0 0 !important;
-    }
-    .leaflet-popup-content table td {
-        font-size: 12px !important;
-        text-align: right !important;
-        padding: 0 0 0 10px !important;
+        grid-template-columns: 38% 1fr !important;
+        padding: 7px 16px !important;
     }
 
-    .leaflet-popup-content table tr.leem-foto {
-        min-height: 190px !important;
-        padding: 0 !important;
-    }
-    .leaflet-popup-content table tr.leem-foto + tr.leem-lugar {
-        padding: 16px 34px 14px 16px !important;
-    }
-    td#lugar {
-        font-size: 20px !important;
-    }
-    .leaflet-popup-content table tr.leem-cita {
-        padding: 14px 16px !important;
-    }
-    .leaflet-popup-content table tr.leem-cita + tr.leem-ruta {
-        padding: 4px 16px 14px !important;
-    }
+    .leaflet-popup-content table tr.leem-foto { height: 190px !important; min-height: 190px !important; max-height: 190px !important; padding: 0 !important; }
+    td#image_url, #image_url img { height: 190px !important; min-height: 190px !important; }
+    .leaflet-popup-content table tr.leem-foto + tr.leem-lugar { padding: 15px 30px 13px 16px !important; }
+    td#lugar { font-size: 24px !important; }
+    .leaflet-popup-content table tr.leem-cita { padding: 13px 16px 14px !important; }
+    .leaflet-popup-content table tr.leem-prosa { padding: 10px 16px 11px !important; }
+    .leaflet-popup-content table tr.leem-ruta,
+    .leaflet-popup-content table tr.leem-insta { padding: 8px 16px 0 !important; }
 }
 
 </style>
@@ -401,7 +496,7 @@ td#insta_url {
         <script src="js/leaflet.photon.js"></script>
         <script src="js/leaflet-measure.js"></script>
         <script src="data/barrios_medellin_1.js"></script>
-        <script src="data/Literaturaenelmapa_2.js"></script>
+        <script src="data/puntos_leem_2.js"></script>
         <script>
         var highlightLayer;
         function highlightFeature(e) {
@@ -409,18 +504,18 @@ td#insta_url {
 
             if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
               highlightLayer.setStyle({
-                color: 'rgba(255, 255, 0, 1.00)',
+                color: 'rgba(30, 28, 26, 1.00)',
               });
             } else {
               highlightLayer.setStyle({
-                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillColor: 'rgba(30, 28, 26, 1.00)',
                 fillOpacity: 1
               });
             }
         }
         var map = L.map('map', {
             zoomControl:false, maxZoom:19, minZoom:1
-        }).fitBounds([[6.246743524172763,-75.56308160577275],[6.251268763389539,-75.55411390610537]]);
+        }).fitBounds([[6.215913266670413,-75.65930282139196],[6.298128766548346,-75.49637576370704]]);
         var hash = new L.Hash(map);
         map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
         var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
@@ -527,7 +622,7 @@ td#insta_url {
         layer_Positronnolabels_0;
         map.addLayer(layer_Positronnolabels_0);
         function pop_barrios_medellin_1(feature, layer) {
-            // Interactividad desactivada — LEEM script
+            // Interactividad desactivada - LEEM
             var popupContent = '<table>\
                     <tr>\
                         <td colspan="2">' + (feature.properties['CODIGO'] !== null ? autolinker.link(String(feature.properties['CODIGO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
@@ -597,7 +692,7 @@ td#insta_url {
         });
         bounds_group.addLayer(layer_barrios_medellin_1);
         map.addLayer(layer_barrios_medellin_1);
-        function pop_Literaturaenelmapa_2(feature, layer) {
+        function pop_puntos_leem_2(feature, layer) {
             layer.on({
                 mouseout: function(e) {
                     for (var i in e.target._eventParents) {
@@ -615,30 +710,31 @@ td#insta_url {
                     <tr class="leem-lugar">\
                         <td colspan="2" id="lugar">' + (feature.properties['lugar'] !== null ? autolinker.link(String(feature.properties['lugar']).replace(/'/g, '\'').toLocaleString()) : '') + (feature.properties['ciudad'] !== null ? '<div class="leem-ciudad">' + String(feature.properties['ciudad']) + '</div>' : '') + '</td>\
                     </tr>\
-                    <tr>\
+                    <tr class="leem-obra">\
                         <th scope="row">Obra</th>\
-                        <td>' + (feature.properties['titulo_lib'] !== null ? autolinker.link(String(feature.properties['titulo_lib']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <td id="titulo_lib">' + (feature.properties['titulo_lib'] !== null ? autolinker.link(String(feature.properties['titulo_lib']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
-                    <tr>\
+                    <tr class="leem-obra">\
+                        <th scope="row">En el libro</th>\
+                        <td class="visible-with-data" id="libro_cont">' + (feature.properties['libro_cont'] !== null ? autolinker.link(String(feature.properties['libro_cont']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr class="leem-dato">\
                         <th scope="row">Autor</th>\
-                        <td class="visible-with-data" id="autor">' + (feature.properties['autor'] !== null ? autolinker.link(String(feature.properties['autor']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <td class="visible-with-data" id="autor">' + [feature.properties['autor'], feature.properties['anio_pub'], feature.properties['genero']].filter(function(v){ return v !== null && v !== ''; }).join(' · ') + '</td>\
                     </tr>\
-                    <tr>\
-                        <th scope="row">Año de publicación</th>\
-                        <td class="visible-with-data" id="anio_pub">' + (feature.properties['anio_pub'] !== null ? autolinker.link(String(feature.properties['anio_pub']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    <tr class="leem-prosa">\
+                        <th scope="row">Escena</th>\
+                        <td class="visible-with-data" id="escena">' + (feature.properties['escena'] !== null ? autolinker.link(String(feature.properties['escena']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
-                    <tr>\
-                        <th scope="row">Género</th>\
-                        <td class="visible-with-data" id="genero">' + (feature.properties['genero'] !== null ? autolinker.link(String(feature.properties['genero']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    <tr class="leem-prosa">\
+                        <th scope="row">Sinopsis</th>\
+                        <td class="visible-with-data" id="sinopsis">' + (feature.properties['sinopsis'] !== null ? autolinker.link(String(feature.properties['sinopsis']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
                         <th scope="row">Etiquetas</th>\
                         <td class="visible-with-data" id="etiquetas">' + (feature.properties['etiquetas'] !== null ? autolinker.link(String(feature.properties['etiquetas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
-                    <tr class="leem-insta">\
-                        <td colspan="2" class="visible-with-data" id="insta_url">' + (feature.properties['insta_url'] !== null ? '<a href="' + String(feature.properties['insta_url']) + '" target="_blank">📷 Ver en Instagram</a>' : '') + '</td>\
-                    </tr>\
-                    <tr>\
+                    <tr class="leem-prosa">\
                         <th scope="row">Nota</th>\
                         <td class="visible-with-data" id="resumen">' + (feature.properties['resumen'] !== null ? autolinker.link(String(feature.properties['resumen']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
@@ -648,56 +744,59 @@ td#insta_url {
                     </tr>\
                     <tr class="leem-ruta">\
                         <th scope="row">Ruta</th>\
-                        <td class="visible-with-data" id="coordenada">' + (feature.properties['coordenada'] !== null ? '<div style="text-align:center"><a href="https://www.google.com/maps/search/?api=1&query=' + String(feature.properties['coordenada']) + '" target="_blank">🗺️ Cómo llegar</a></div>' : '') + '</td>\
+                        <td class="visible-with-data" id="coordenada">' + (feature.properties['coordenada'] !== null ? '<a href="https://www.google.com/maps/search/?api=1&query=' + String(feature.properties['coordenada']) + '" target="_blank" rel="noopener">Cómo llegar</a>' : '') + '</td>\
+                    </tr>\
+                    <tr class="leem-insta">\
+                        <td colspan="2" class="visible-with-data" id="insta_url">' + (feature.properties['insta_url'] !== null ? '<a href="' + String(feature.properties['insta_url']) + '" target="_blank" rel="noopener">Ver en Instagram</a>' : '') + '</td>\
                     </tr>\
                 </table>';
             var content = removeEmptyRowsFromPopupContent(popupContent, feature);
 			layer.on('popupopen', function(e) {
 				addClassToPopupIfMedia(content, e.popup);
 			});
-			layer.bindPopup(content, { maxHeight: 620, maxWidth: 460, minWidth: 320 });
+			layer.bindPopup(content, { maxHeight: 700, maxWidth: 460, minWidth: 320, autoPan: true, keepInView: true, autoPanPadding: [18, 18] });
         }
 
-        function style_Literaturaenelmapa_2_0() {
+        function style_puntos_leem_2_0() {
             return {
-                pane: 'pane_Literaturaenelmapa_2',
+                pane: 'pane_puntos_leem_2',
                 radius: (window.innerWidth <= 768 ? 13.0 : 8.0),
                 opacity: 1,
-                color: 'rgba(255,255,255,1.0)',
+                color: 'rgba(92,84,74,1.0)',
                 dashArray: '',
                 lineCap: 'butt',
                 lineJoin: 'miter',
                 weight: 2.0,
                 fill: true,
                 fillOpacity: 1,
-                fillColor: 'rgba(24,95,165,1.0)',
+                fillColor: 'rgba(184,58,36,1.0)',
                 interactive: true,
             }
         }
-        map.createPane('pane_Literaturaenelmapa_2');
-        map.getPane('pane_Literaturaenelmapa_2').style.zIndex = 402;
-        map.getPane('pane_Literaturaenelmapa_2').style['mix-blend-mode'] = 'normal';
-        var layer_Literaturaenelmapa_2 = new L.geoJson(json_Literaturaenelmapa_2, {
+        map.createPane('pane_puntos_leem_2');
+        map.getPane('pane_puntos_leem_2').style.zIndex = 402;
+        map.getPane('pane_puntos_leem_2').style['mix-blend-mode'] = 'normal';
+        var layer_puntos_leem_2 = new L.geoJson(json_puntos_leem_2, {
             attribution: '',
             interactive: true,
-            dataVar: 'json_Literaturaenelmapa_2',
-            layerName: 'layer_Literaturaenelmapa_2',
-            pane: 'pane_Literaturaenelmapa_2',
-            onEachFeature: pop_Literaturaenelmapa_2,
+            dataVar: 'json_puntos_leem_2',
+            layerName: 'layer_puntos_leem_2',
+            pane: 'pane_puntos_leem_2',
+            onEachFeature: pop_puntos_leem_2,
             pointToLayer: function (feature, latlng) {
                 var context = {
                     feature: feature,
                     variables: {}
                 };
-                return L.circleMarker(latlng, style_Literaturaenelmapa_2_0(feature));
+                return L.circleMarker(latlng, style_puntos_leem_2_0(feature));
             },
         });
-        bounds_group.addLayer(layer_Literaturaenelmapa_2);
-        map.addLayer(layer_Literaturaenelmapa_2);
+        bounds_group.addLayer(layer_puntos_leem_2);
+        map.addLayer(layer_puntos_leem_2);
         var overlaysTree = [
-            {label: '<img src="legend/Literaturaenelmapa_2.png" /> Literatura en el mapa', layer: layer_Literaturaenelmapa_2},
-            {label: '<img src="legend/barrios_medellin_1.png" /> barrios_medellin', layer: layer_barrios_medellin_1},
-            {label: "Positron [no labels]", layer: layer_Positronnolabels_0, radioGroup: 'bm' },]
+            {label: '<img src="legend/puntos_leem_2.png" /> Literatura en el mapa', layer: layer_puntos_leem_2},
+            {label: '<img src="legend/barrios_medellin_1.png" /> Barrios de Medellín', layer: layer_barrios_medellin_1},
+            {label: "Mapa base", layer: layer_Positronnolabels_0, radioGroup: 'bm' },]
         var lay = L.control.layers.tree(null, overlaysTree,{
             //namedToggle: true,
             //selectorBack: false,
